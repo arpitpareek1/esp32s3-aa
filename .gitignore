@@ -1,0 +1,13 @@
+# Older versions and unused code: kept on this PC only
+/archive/
+
+# Build output and local files
+build/
+.gradle/
+.kotlin/
+.idea/
+.vscode/
+*.iml
+local.properties
+__pycache__/
+esp_screen.png

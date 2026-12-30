@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">RideCast</string>
+    <string name="channel_running">Running in the background</string>
+    <string name="aa_stopper_label">RideCast: close Android Auto</string>
+    <string name="aa_accessibility_label">RideCast: start Android Auto server</string>
+    <string name="aa_accessibility_description">Only acts inside the Android Auto settings screen: when RideCast needs it, it presses Start head unit server for you. It reads no other app and sends nothing anywhere.</string>
+</resources>
