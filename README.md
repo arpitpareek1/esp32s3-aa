@@ -67,4 +67,4 @@ If the picture is slow, choose a lower picture quality: most of the delay is eac
 
 ## Licence
 
-AGPL-3.0, see `LICENSE`. Credits for the Android Auto code and the font are in `NOTICE.md`.
+AGPL-3.0, see `LICENSE`. Credits for the Android Auto code.
