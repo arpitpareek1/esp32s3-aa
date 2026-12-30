@@ -60,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motonav.link.Config
+import com.motonav.link.BuildConfig
 import com.motonav.link.aa.AaServerStarter
 import com.motonav.link.aa.AaServerStopper
 import com.motonav.link.aa.AaSession
@@ -73,6 +74,7 @@ import com.motonav.link.settings.AA_DPI_MIN
 import com.motonav.link.settings.AppSettings
 import com.motonav.link.settings.ThemeMode
 import com.motonav.link.ui.theme.NavColors
+import com.motonav.link.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -102,6 +104,7 @@ fun HomeScreen(resumeTick: Int, onRunSetup: () -> Unit) {
     val accent by AppSettings.accent.collectAsStateWithLifecycle()
 
     val permsOk = remember(resumeTick) { Perm.missing(context).isEmpty() }
+    LaunchedEffect(resumeTick) { Updater.checkNowAndThen() }
     LaunchedEffect(resumeTick, permsOk) { if (permsOk) BleLink.reconnectRemembered() }
 
     val connected = ble.connection == ConnectionState.CONNECTED
@@ -202,6 +205,8 @@ private fun DisplayPage(stage: Stage, ble: BleSnapshot, esp: EspLinkState, aa: A
         Stage.STARTING -> MetroBusy()
         else -> Unit
     }
+    val updates by Updater.state.collectAsStateWithLifecycle()
+    if (updates.appUpdate || updates.boardUpdate) MetroHint("RideCast ${updates.latest?.version} is available. Update on the setup page.")
     MetroToggle("Show android auto on the display", stream, "Starts by itself when the display connects.") { AppSettings.setAaStream(it) }
     MetroToggle("Rotate the display 180\u00B0", flip, "For a display mounted upside down. Touch follows.") { AppSettings.setFlip(it) }
     MetroValue("Display", if (connected) ble.targetName ?: Config.DEVICE_NAME else if (ble.reconnecting) "reconnecting" else "not connected")
@@ -345,6 +350,7 @@ private fun SetupPage(failures: Int, ble: BleSnapshot, onRunSetup: () -> Unit) {
     MetroHint("Permissions, display and Android Auto, step by step.")
     MetroButton("forget this display", enabled = ble.targetAddress != null) { BleLink.disconnect() }
     MetroHint(if (ble.targetAddress != null) "Disconnects ${ble.targetName ?: Config.DEVICE_NAME} and stops reconnecting to it." else "No display is remembered.")
-    MetroValue("About", "RideCast v${Config.APP_VERSION}")
+    UpdateSection(ble.connection == ConnectionState.CONNECTED)
+    MetroValue("About", "RideCast v${BuildConfig.VERSION_NAME}")
     MetroHint("Free software under the GNU AGPL 3.0. The Inter typeface is under the SIL Open Font License 1.1. Android Auto is a trademark of Google LLC; RideCast is not affiliated with Google.")
 }

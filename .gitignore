@@ -1,8 +1,20 @@
 # Older versions and unused code: kept on this PC only
 /archive/
 
+# Private files: never commit these.
+/private/
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
 # Build output and local files
 build/
+dist/
 .gradle/
 .kotlin/
 .idea/

@@ -356,6 +356,27 @@ static void drawWaiting() {
   frame.drawString(linkUp ? "Phone linked, starting..." : "Waiting for the phone...", 44, 227);
 }
 
+// ---- Firmware update (aa_ota.cpp) ----
+static volatile int updatePercent = -1;
+void aaViewSetUpdate(int percent) { updatePercent = percent; }
+
+static void drawUpdate(int percent) {
+  const uint16_t red = rgb(190, 40, 36);
+  frame.fillScreen(rgb(26, 26, 34));
+  frame.setTextDatum(lgfx::middle_center);
+  frame.setFont(&fonts::FreeSansBold18pt7b);
+  frame.setTextColor(rgb(244, 236, 206));
+  frame.drawString("UPDATING", W / 2, 70);
+  frame.drawRect(40, 112, W - 80, 16, red);
+  frame.fillRect(42, 114, (W - 84) * percent / 100, 12, red);
+  frame.setFont(&fonts::FreeSans9pt7b);
+  frame.setTextColor(rgb(235, 235, 235));
+  char line[32];
+  snprintf(line, sizeof(line), percent < 100 ? "%d %%" : "Restarting...", percent);
+  frame.drawString(line, W / 2, 152);
+  frame.drawString("Keep the display powered", W / 2, 186);
+}
+
 static volatile bool snapRequested = false;
 static volatile bool snapBusy = false;
 
@@ -394,6 +415,18 @@ static void viewTask(void*) {
       runCalibration();
       first = true;  // repaint everything afterwards
     }
+    static int updateShown = -1;
+    if (updatePercent >= 0) {
+      if (updatePercent != updateShown) {
+        updateShown = updatePercent;
+        drawUpdate(updateShown);
+        displayShow(drawn, 0, H - 1, false);
+      }
+      first = true;  // repaint everything afterwards
+      vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
+    updateShown = -1;
     bool active = aaStreamActive();
     if (active) aaTouch();
     aaButton();

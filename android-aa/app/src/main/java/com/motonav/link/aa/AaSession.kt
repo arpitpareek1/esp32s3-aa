@@ -39,14 +39,17 @@ object AaSession {
      */
     private fun watchServer() = scope.launch {
         var offSince = 0L
+        var opened = false // for the user to switch it on by hand: once per connection, not again and again
         while (true) {
             kotlinx.coroutines.delay(1000)
             val now = System.currentTimeMillis()
             val off = wantedRunning && !starting && link.status.value.state == AaState.SERVER_OFF
+            if (!wantedRunning || link.status.value.state == AaState.ACTIVE) opened = false
             if (!off) { offSince = 0; continue }
             if (offSince == 0L) offSince = now
             if (now - offSince < 4000 || now - lastServerTry < 30_000) continue
             if (!com.motonav.link.system.SystemState.appVisible.value) continue // only while the user is looking at MotoNav
+            if (com.motonav.link.update.Updater.state.value.work != null) continue
             lastServerTry = now
             val helper = AaServerStarter.isEnabled(app) && AaServerStarter.running
             if (helper) {
@@ -61,7 +64,8 @@ object AaSession {
                 }
                 if (!AaServerStarter.openAndroidAutoSettings(app)) finishStart()
                 scope.launch { kotlinx.coroutines.delay(25_000); if (starting) finishStart() }
-            } else {
+            } else if (!opened) {
+                opened = true
                 AaServerStarter.openAndroidAutoSettings(app) // the user switches the server on by hand
             }
         }

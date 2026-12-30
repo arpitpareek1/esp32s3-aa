@@ -1,4 +1,4 @@
-// Written for MotoNav. Joins the ESP32's own Wi-Fi network (firmware/nav_esp32/config.h) and sends it JPEG frames over TCP.
+// Written for MotoNav. Joins the ESP32's own Wi-Fi network (firmware/aa_esp32/config.h) and sends it JPEG frames, or a firmware update, over TCP.
 package com.motonav.link.aa
 
 import android.content.Context
@@ -38,6 +38,8 @@ class EspWifiLink(context: Context) {
     private val header = ByteArray(4)
     @Volatile private var last: ByteArray? = null
     @Volatile private var lastSentAt = 0L
+    /** A firmware update has the network to itself. */
+    @Volatile private var paused = false
 
     /**
      * Android Auto sends a new picture only when the screen changes, and the ESP32 drops the link after 3 s of silence (and
@@ -112,6 +114,7 @@ class EspWifiLink(context: Context) {
     /** One frame; called on the encoder thread. Frames are dropped while there is no connection. */
     @Synchronized
     fun send(jpeg: ByteArray) {
+        if (paused) return
         last = jpeg
         lastSentAt = android.os.SystemClock.elapsedRealtime()
         val o = out ?: return
@@ -130,6 +133,47 @@ class EspWifiLink(context: Context) {
             if (callback == null) return // stopped, not lost
             _status.value = EspLinkStatus(EspLinkState.JOINING, "connection lost, reconnecting")
             network?.let { n -> thread(name = "esp-reconnect", isDaemon = true) { Thread.sleep(500); connect(n) } }
+        }
+    }
+
+    /** Sends a firmware [image] with its [signature] to the display (firmware/aa_esp32/aa_ota.h). Blocks; throws with a reason for the user. */
+    fun sendFirmware(image: ByteArray, signature: ByteArray, onProgress: (Float) -> Unit) {
+        paused = true
+        val startedHere = callback == null
+        if (startedHere) start()
+        try {
+            val until = android.os.SystemClock.elapsedRealtime() + JOIN_TIMEOUT_MS
+            while (network == null) {
+                if (callback == null || android.os.SystemClock.elapsedRealtime() > until) throw IOException("The phone could not join the display's Wi-Fi.")
+                Thread.sleep(200)
+            }
+            val answer = try {
+                network!!.socketFactory.createSocket().use { s ->
+                    s.connect(InetSocketAddress(HOST, OTA_PORT), 5000)
+                    s.soTimeout = 30_000
+                    val o = s.getOutputStream()
+                    val size = image.size
+                    o.write("RCOTA1".toByteArray())
+                    o.write(byteArrayOf(size.toByte(), (size shr 8).toByte(), (size shr 16).toByte(), (size shr 24).toByte(), signature.size.toByte(), (signature.size shr 8).toByte()))
+                    o.write(signature)
+                    var done = 0
+                    while (done < size) {
+                        val n = minOf(8192, size - done)
+                        o.write(image, done, n)
+                        done += n
+                        onProgress(done.toFloat() / size)
+                    }
+                    o.flush()
+                    s.getInputStream().bufferedReader().readLine()
+                }
+            } catch (e: IOException) {
+                AaLog.w("EspWifiLink: firmware: $e")
+                throw IOException("The connection to the display was lost. It keeps its old firmware; try again.")
+            }
+            if (answer != "OK") throw IOException("The display refused the update: ${answer?.removePrefix("ERR ") ?: "no answer"}.")
+        } finally {
+            paused = false
+            if (startedHere) stop()
         }
     }
 
@@ -153,6 +197,7 @@ class EspWifiLink(context: Context) {
         const val PASSWORD = "motonav-aa"
         const val HOST = "192.168.4.1"
         const val PORT = 5278
+        private const val OTA_PORT = 5279
         private const val JOIN_TIMEOUT_MS = 60_000
     }
 }

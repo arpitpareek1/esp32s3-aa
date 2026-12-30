@@ -4,9 +4,13 @@
 // Events are logged on USB serial.
 
 #include "config.h"
+#include "aa_ota.h"
 #include "aa_stream.h"
 #include "aa_view.h"
 #include "ble_link.h"
+#include "version.h"
+
+static bool healthy = true;  // everything started
 
 static void report(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 static void report(const char* fmt, ...) {
@@ -21,13 +25,21 @@ static void report(const char* fmt, ...) {
 void setup() {
   Serial.begin(NAV_SERIAL_BAUD);
   rgbLedWrite(RGB_BUILTIN, 0, 0, 0);  // the board LED keeps its last colour across resets
-  if (!aaViewBegin()) report("[VIEW] Could not start the display");
+  report("[RideCast] firmware " FW_VERSION);
+  if (!aaViewBegin()) {
+    healthy = false;
+    report("[VIEW] Could not start the display");
+  }
   bleBegin();
   report("[BLE] Advertising as " NAV_DEVICE_NAME);
-  if (!aaStreamBegin()) report("[AA] Could not start the Wi-Fi access point");
+  if (!aaStreamBegin() || !aaOtaBegin()) {
+    healthy = false;
+    report("[AA] Could not start the Wi-Fi access point");
+  }
 }
 
 void loop() {
+  aaOtaCheckNewFirmware(healthy);
   while (Serial.available()) {
     if (Serial.read() == 's') aaViewRequestSnapshot();  // 's' = screenshot (see tools/snap.py)
   }

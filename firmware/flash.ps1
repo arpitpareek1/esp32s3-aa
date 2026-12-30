@@ -13,6 +13,12 @@ $build = "$env:LOCALAPPDATA\navtools\build\$Firmware"
 $log = "$env:LOCALAPPDATA\navtools\build\build.log"
 $fqbn = "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
 
+# The version shown to the app comes from the VERSION file in the project folder.
+$version = (Get-Content (Join-Path $PSScriptRoot "..\VERSION") -Raw).Trim()
+$header = Join-Path $PSScriptRoot "aa_esp32\version.h"
+$text = "#pragma once`n// Written by firmware/flash.ps1 from the VERSION file; do not edit.`n#define FW_VERSION `"$version`"`n"
+if ((Get-Content $header -Raw -ErrorAction SilentlyContinue) -replace "`r", "" -ne $text) { [IO.File]::WriteAllText($header, $text) }
+
 New-Item -ItemType Directory -Force $build | Out-Null
 $cliArgs = @("compile", "-v", "--fqbn", $fqbn, "--build-path", $build)
 if (-not $NoUpload) {

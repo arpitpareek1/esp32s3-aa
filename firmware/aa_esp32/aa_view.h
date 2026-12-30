@@ -15,6 +15,9 @@ bool aaViewTakeControl(const char*& action);
 // Starts the on-screen touch calibration (four targets) the next time the view runs.
 void aaViewRequestCalibration();
 
+// Firmware update progress, 0 to 100, shown instead of everything else; -1 when there is none.
+void aaViewSetUpdate(int percent);
+
 // Phone link state, for the waiting message.
 void aaViewSetLinkUp(bool up);
 

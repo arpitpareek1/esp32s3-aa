@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// One version for the app and the display firmware; "-PridecastVersion=x.y.z" overrides it for tests.
+val ridecastVersion = (findProperty("ridecastVersion") as String?) ?: rootProject.file("../VERSION").readText().trim()
+
 android {
     namespace = "com.motonav.link"
     compileSdk = 35
@@ -12,14 +15,21 @@ android {
         applicationId = "com.motonav.aa"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = ridecastVersion.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
+        versionName = ridecastVersion
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Signed with the key of the PC that builds it.
+            signingConfig = signingConfigs.getByName("debug")
         }
+    }
+
+    lint {
+        // res/raw/aa_privkey is the publicly known head unit key Android Auto expects, not a secret of this project.
+        disable += "PackagedPrivateKey"
     }
 
     compileOptions {
@@ -33,6 +43,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

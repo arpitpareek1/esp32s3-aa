@@ -7,6 +7,7 @@
 #include <Preferences.h>
 #include "display.h"
 #include "aa_view.h"
+#include "version.h"
 
 static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 static bool connectedEvent = false;
@@ -30,9 +31,10 @@ class ServerCallbacks : public NimBLEServerCallbacks {
 
 // The phone's writes: pings (ignored; they only keep the link checked on its side) and two settings.
 class MessageCallbacks : public NimBLECharacteristicCallbacks {
-  // {"t":"cal"}: start the touch calibration. {"t":"rot","v":0|1}: the display turned 180 degrees (kept over restarts).
+  // {"t":"ver"}: answered with the firmware version. {"t":"cal"}: start the touch calibration. {"t":"rot","v":0|1}: the display turned 180 degrees (kept over restarts).
   void onWrite(NimBLECharacteristic* c, NimBLEConnInfo&) override {
     std::string v = c->getValue();
+    if (v.find("\"ver\"") != std::string::npos) { bleSendEvent("{\"t\":\"ver\",\"v\":\"" FW_VERSION "\"}"); return; }
     if (v.find("\"cal\"") != std::string::npos) { aaViewRequestCalibration(); return; }
     if (v.find("\"rot\"") == std::string::npos) return;
     bool on = v.find("\"v\":1") != std::string::npos;

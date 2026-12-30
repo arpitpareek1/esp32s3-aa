@@ -3,7 +3,7 @@
 // ---- BLE (must match android-aa/app/src/main/java/com/motonav/link/Config.kt) ----
 #define NAV_DEVICE_NAME          "AA-ESP32"
 #define NAV_SERVICE_UUID         "7b2e1001-8d6a-4c3b-a921-5f0e7a2d1000"
-// Write: JSON messages from the phone (ping, rot, cal).
+// Write: JSON messages from the phone (ping, rot, cal, ver).
 #define NAV_MESSAGE_CHAR_UUID    "7b2e1002-8d6a-4c3b-a921-5f0e7a2d1000"
 // Notify: JSON events for the phone ({"t":"aa","a":"maps"}).
 #define NAV_EVENT_CHAR_UUID      "7b2e1005-8d6a-4c3b-a921-5f0e7a2d1000"
@@ -72,5 +72,6 @@
 #define AA_WIFI_CHANNEL          6
 #define AA_WIFI_TX_POWER         WIFI_POWER_8_5dBm  // like the BLE power, kept low: strong radio puts bands on the display
 #define AA_TCP_PORT              5278
+#define AA_OTA_PORT              5279           // firmware updates (aa_ota.cpp)
 #define AA_MAX_JPEG_BYTES        60000          // larger frames are refused
 #define AA_STALE_MS              2000           // no frame this long = the stream is over

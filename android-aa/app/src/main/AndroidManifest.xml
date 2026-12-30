@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Android Auto's head unit server is a local socket (127.0.0.1), which needs this. No internet is used. -->
+    <!-- Android Auto's head unit server is a local socket (127.0.0.1), which needs this. The internet is
+         only used to look for updates on GitHub and download them. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installing an update of RideCast itself; Android asks the user each time. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Joining the ESP32's own Wi-Fi network to send it the Android Auto picture. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />

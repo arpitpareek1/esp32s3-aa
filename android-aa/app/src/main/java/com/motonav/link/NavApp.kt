@@ -7,6 +7,7 @@ import com.motonav.link.ble.ConnectionState
 import com.motonav.link.ble.LinkService
 import com.motonav.link.settings.AppSettings
 import com.motonav.link.system.SystemState
+import com.motonav.link.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +29,8 @@ class NavApp : Application() {
             val receiver = object : android.content.BroadcastReceiver() {
                 override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
                     intent?.getStringExtra("a")?.let { AaSession.link.sendControl(it) }
+                    // where to look for releases, for testing updates
+                    intent?.getStringExtra("releases")?.let { Updater.releasesUrl = it; Updater.check() }
                     // "quality:fps:sharpen:brightness", for measuring picture settings
                     intent?.getStringExtra("tune")?.split(":")?.map { it.toInt() }?.let { (q, f, sh, b) -> AppSettings.setTune(AppSettings.Tune(q, f, sh, b)) }
                 }
@@ -57,9 +60,23 @@ class NavApp : Application() {
                 }
         }
         scope.launch {
+            // The display's firmware version; displays from before 1.1.0 do not answer.
+            BleLink.state.map { it.connection == ConnectionState.CONNECTED }.distinctUntilChanged().collectLatest { connected ->
+                Updater.setBoardVersion(null)
+                if (connected) repeat(4) {
+                    if (Updater.state.value.board != null) return@collectLatest
+                    BleLink.sendLatest("ver", "{\"t\":\"ver\"}".toByteArray())
+                    kotlinx.coroutines.delay(1500)
+                }
+            }
+        }
+        scope.launch {
             BleLink.events.collect { json ->
                 val event = try { JSONObject(json) } catch (e: JSONException) { return@collect }
-                if (event.optString("t") == "aa") AaSession.link.sendControl(event.optString("a"))
+                when (event.optString("t")) {
+                    "aa" -> AaSession.link.sendControl(event.optString("a"))
+                    "ver" -> Updater.setBoardVersion(event.optString("v").takeIf { it.isNotEmpty() })
+                }
             }
         }
     }

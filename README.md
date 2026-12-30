@@ -65,6 +65,15 @@ Text size, picture quality, brightness, rotation and touch calibration are set i
 
 If the picture is slow, choose a lower picture quality: most of the delay is each frame's trip over Wi-Fi.
 
+## Updates
+
+The app looks for new versions in this repository's [releases](https://github.com/arpitpareek1/esp32s3-aa/releases) and
+shows them on its setup page. It updates itself through Android's installer, and sends new firmware to the display over
+Wi-Fi. The display only accepts firmware signed with the release key, and goes back to its previous firmware if a new one does
+not start properly. A display with firmware older than 1.1.0 must be updated once by USB.
+
+Building your own copy? Put your own public key in `firmware/aa_esp32/ota_key.h` and your repository in `Updater.kt`.
+
 ## Licence
 
 AGPL-3.0, see `LICENSE`. Credits for the Android Auto code.
